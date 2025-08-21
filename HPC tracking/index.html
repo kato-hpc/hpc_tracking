@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>HPC tracking</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h2>貨物追跡 - ハッピー・カーゴ</h2>
+    <input type="text" id="invoice" placeholder="インボイス番号を入力" />
+    <button onclick="search()">検索</button>
+    <div id="result" class="result"></div>
+  </div>
+
+  <div id="extra" class="container info-box">
+  <p><strong>【 現地追跡サイト 】</strong></p>
+  <p>より詳しい配達状況は下記サイトにてご確認いただけます。</p>
+  <ul>
+    <li>▶ <a href="https://en.viettelpost.com.vn/" target="_blank" rel="noopener noreferrer">JPBCで始まる現地追跡番号</a></li>
+    <li>▶ <a href="http://aal.vn/" target="_blank" rel="noopener noreferrer">数字のみの現地追跡番号</a></li>
+  </ul>
+</div>
+
+<div id="extra" class="container contact-box">
+  <p><strong>【 お問い合わせ先 】</strong></p>
+  <p>ご不明な点がございましたら、お気軽にお問い合わせください。</p>
+  <ul>
+    <li>✉ <a href="mailto:gyomu@happycargo.co.jp" target="_blank" rel="noopener noreferrer">gyomu@happycargo.co.jp</a></li>
+  </ul>
+</div>
+
+    <script>
+  async function search() {
+    const invoice = document.getElementById('invoice').value.trim();
+    const resultDiv = document.getElementById('result');
+    const btn = document.querySelector('button');
+
+    if (!invoice) {
+      resultDiv.innerHTML = '<span class="error">インボイス番号を入力してください。</span>';
+      resultDiv.style.display = 'block';
+      return;
+    }
+
+    // 🔵 ローディング表示 + ボタン二度押し防止
+    resultDiv.innerHTML = '<div class="loading-row"><span class="loader"></span><span>検索中…</span></div>';
+    resultDiv.style.display = 'block';
+    btn.disabled = true;
+
+    try {
+      const GAS_URL = "https://script.google.com/macros/s/AKfycbzCtcWibguIRlJBgV6_tA_3duHa7YcHhjhf2rarc0IjU-M-h3t6aYtSRgfeqN8CsdcW/exec";
+      const res = await fetch(`${GAS_URL}?invoice=${encodeURIComponent(invoice)}`);
+      const data = await res.json();
+
+      if (data.error) {
+        resultDiv.innerHTML = `<span class="error">${data.error}</span>`;
+      } else {
+        resultDiv.innerHTML = `
+          <p>${data.flightDate}</p>
+          <p>${data.mawb}</p>
+          <p>${data.tracking}</p>
+          <p>${data.status}</p>
+        `;
+      }
+    } catch (error) {
+      console.error(error);
+      resultDiv.innerHTML = '<span class="error">通信エラーが発生しました。もう一度お試しください。</span>';
+    } finally {
+      btn.disabled = false; // ✅ ボタン再有効化
+    }
+  }
+
+  // Enterキーでも検索できると便利
+  document.getElementById('invoice').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') search();
+  });
+</script>
+
+</body>
+</html>
